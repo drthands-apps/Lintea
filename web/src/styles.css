@@ -2484,3 +2484,67 @@ details.context-section:not(.project-context)[open] > summary::after {
   object-fit: contain;
   border-radius: 8px;
 }
+.entity-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.entity-avatar-editor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.entity-avatar-preview {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #f2f1eb;
+}
+
+.entity-gallery-preview {
+  width: 80px;
+  height: 80px;
+  border-radius: 6px;
+  object-fit: cover;
+  margin: 4px 6px 0 0;
+  background: #f2f1eb;
+}
+.entity-fields-heading button {
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+  border: 1px solid #d6d3c8;
+  border-radius: 4px;
+  background: #fbfaf6;
+  color: #2f322c;
+  cursor: pointer;
+}
+.entity-fields-heading button:hover {
+  background: #ece9df;
+}
+.entity-fields-heading button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.entity-link-row button,
+.entity-detail-row button {
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+  border: 1px solid #d6d3c8;
+  border-radius: 4px;
+  background: #fbfaf6;
+  color: #2f322c;
+  cursor: pointer;
+}
+.entity-link-row button:hover,
+.entity-detail-row button:hover {
+  background: #ece9df;
+}

@@ -24,6 +24,13 @@ describe("applySchema", () => {
   });
 
   it("crea todas las tablas esperadas en una BD vacía", async () => {
+
+   
+      
+
+
+
+
     ctx = await createBareSqliteStorage();
     await applySchema(ctx.database);
 
@@ -46,6 +53,11 @@ describe("applySchema", () => {
         "tag_assignments",
         "passage_tag_assignments",
       ])
+    );
+    const entityCols = await ctx.database.select<{ name: string }[]>("PRAGMA table_info(knowledge_entities)");
+    const entityNames = entityCols.map((c) => c.name);
+    expect(entityNames).toEqual(
+      expect.arrayContaining(["details", "externalLinks", "avatarUrl", "gallery", "sortOrder"])
     );
   });
 });

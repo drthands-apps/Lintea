@@ -28,6 +28,8 @@ import type { DocumentVersion } from "../../src/core/versions.js";
 import { canDeleteVersion } from "../../src/core/versions.js";
 import { buildProjectSearchIndex, searchIndexedProject } from "../../src/core/search.js";
 import type { SearchResult } from "../../src/core/search.js";
+import { resolveImageSrc } from "./image-src.js";
+import { open } from "@tauri-apps/plugin-dialog";
 
 type EditorDocument = DocumentRecord & {
   category: string;
@@ -980,16 +982,6 @@ export default function App() {
     };
   }
 
-  function openDocumentAtAnchor(documentId: Id, anchor?: Relation["anchor"]) {
-    const targetDocumentId = anchor?.documentId ?? documentId;
-    setLocatedPassage(null);
-    setPendingTextAnchor(anchor ? { documentId: targetDocumentId, anchor } : null);
-    setActiveId(targetDocumentId);
-    setActiveView("writing");
-    setTextSelection(null);
-    setShowContext(false);
-  }
-
   function replaceEditorSelection(prefix: string, suffix: string, placeholder: string) {
     const editor = editorRef.current;
     if (!editor || !activeDocument) return;
@@ -1600,6 +1592,15 @@ export default function App() {
     }
   }
 
+  async function pickImageFile(): Promise<string | null> {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return null;
+    const selected = await open({
+      multiple: false,
+      filters: [{ name: "Imágenes", extensions: ["png", "jpg", "jpeg", "gif", "webp", "svg"] }],
+    });
+    return typeof selected === "string" ? selected : null;
+  }
+
   function openSourceEntityPeer(relation: Relation, sourceId: Id) {
     const peerId = relation.fromType === "source" && relation.fromId === sourceId ? relation.toId : relation.fromId;
     setSelectedEntityId(peerId);
@@ -1665,6 +1666,16 @@ export default function App() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo guardar la fuente.");
     }
+  }
+
+  function openDocumentAtAnchor(documentId: Id, anchor?: Relation["anchor"]) {
+    const targetDocumentId = anchor?.documentId ?? documentId;
+    setLocatedPassage(null);
+    setPendingTextAnchor(anchor ? { documentId: targetDocumentId, anchor } : null);
+    setActiveId(targetDocumentId);
+    setActiveView("writing");
+    setTextSelection(null);
+    setShowContext(false);
   }
 
   async function deleteSource(source: SourceRecord) {
@@ -2349,6 +2360,16 @@ export default function App() {
                         key={entity.id}
                         open={selectedEntityId === entity.id}>
                         <summary>
+                          {entity.avatarUrl && (
+                            <img
+                              className="entity-avatar"
+                              src={resolveImageSrc(entity.avatarUrl)}
+                              alt=""
+                              onError={(event) => {
+                                event.currentTarget.style.display = "none";
+                              }}
+                            />
+                          )}
                           <span className="entity-kind-label">{entityKindLabel(entity.kind)}</span>
                           <strong>{entity.title}</strong>
                           <span className="entity-usage-count">{entityUsage(entity.id).length} vínculos</span>
@@ -2422,6 +2443,136 @@ export default function App() {
                               rows={4}
                             />
                           </label>
+
+                          <div className="entity-fields">
+                            <div className="entity-fields-heading">
+                              <strong>Imagen principal</strong>
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.preventDefault();
+                                  event.stopPropagation();
+                                  void (async () => {
+                                    const path = await pickImageFile();
+                                    if (path) {
+                                      updateEntityDraft(entity.id, (current) => ({ ...current, avatarUrl: path }));
+                                    }
+                                  })();
+                                }}>
+                                Elegir archivo…
+                              </button>
+                              {entity.avatarUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateEntityDraft(entity.id, (current) => ({ ...current, avatarUrl: undefined }))
+                                  }>
+                                  Quitar avatar
+                                </button>
+                              )}
+                            </div>
+                            <div className="entity-avatar-editor">
+                              {entity.avatarUrl && (
+                                <img
+                                  className="entity-avatar-preview"
+                                  src={resolveImageSrc(entity.avatarUrl)}
+                                  alt=""
+                                  onError={(event) => {
+                                    event.currentTarget.style.display = "none";
+                                  }}
+                                />
+                              )}
+                              <input
+                                aria-label="URL o ruta del avatar"
+                                value={entity.avatarUrl ?? ""}
+                                placeholder="https://… o ruta al archivo"
+                                onChange={(event) =>
+                                  updateEntityDraft(entity.id, (current) => ({
+                                    ...current,
+                                    avatarUrl: event.target.value || undefined,
+                                  }))
+                                }
+                              />
+                            </div>
+                          </div>
+                          <div className="entity-fields">
+                            <div className="entity-fields-heading">
+                              <strong>Galería</strong>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateEntityDraft(entity.id, (current) => ({
+                                    ...current,
+                                    gallery: [...(current.gallery ?? []), ""],
+                                  }))
+                                }>
+                                + Añadir imagen
+                              </button>
+                            </div>
+                            {(entity.gallery ?? []).map((url, index) => (
+                              <div className="entity-gallery-row" key={`${entity.id}-gallery-${index}`}>
+                                {url.trim() && (
+                                  <img
+                                    className="entity-gallery-preview"
+                                    src={resolveImageSrc(url)}
+                                    alt=""
+                                    onError={(event) => {
+                                      event.currentTarget.style.display = "none";
+                                    }}
+                                  />
+                                )}
+                                <div className="entity-gallery-controls">
+                                  <input
+                                    aria-label="URL o ruta de la imagen"
+                                    value={url}
+                                    placeholder="https://… o ruta al archivo"
+                                    onChange={(event) =>
+                                      updateEntityDraft(entity.id, (current) => ({
+                                        ...current,
+                                        gallery: (current.gallery ?? []).map((item, itemIndex) =>
+                                          itemIndex === index ? event.target.value : item
+                                        ),
+                                      }))
+                                    }
+                                  />
+                                  <button
+                                    type="button"
+                                    className="entity-gallery-pick"
+                                    onClick={(event) => {
+                                      event.preventDefault();
+                                      event.stopPropagation();
+                                      void (async () => {
+                                        const path = await pickImageFile();
+                                        if (path) {
+                                          updateEntityDraft(entity.id, (current) => ({
+                                            ...current,
+                                            gallery: (current.gallery ?? []).map((item, itemIndex) =>
+                                              itemIndex === index ? path : item
+                                            ),
+                                          }));
+                                        }
+                                      })();
+                                    }}>
+                                    Elegir archivo…
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="entity-gallery-remove"
+                                    aria-label="Eliminar imagen"
+                                    onClick={(event) => {
+                                      event.preventDefault();
+                                      event.stopPropagation();
+                                      updateEntityDraft(entity.id, (current) => ({
+                                        ...current,
+                                        gallery: (current.gallery ?? []).filter((_, itemIndex) => itemIndex !== index),
+                                      }));
+                                    }}>
+                                    ×
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                           <div className="entity-fields">
                             <div className="entity-fields-heading">
                               <strong>Detalles</strong>

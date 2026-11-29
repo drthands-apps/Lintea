@@ -146,24 +146,28 @@ export class SqliteProjectStorage implements ProjectStorage {
 
   async listKnowledgeEntities(projectId: Id): Promise<KnowledgeEntity[]> {
     const rows = await this.database.select<
-      (Omit<KnowledgeEntity, "details" | "externalLinks"> & {
-        details: string | null;
-        externalLinks: string | null;
-      })[]
+      Array<
+        Omit<KnowledgeEntity, "details" | "externalLinks" | "gallery"> & {
+          details: string | null;
+          externalLinks: string | null;
+          gallery: string | null;
+        }
+      >
     >(
-      "SELECT id, projectId, kind, title, description, details, externalLinks, sortOrder AS [order] FROM knowledge_entities WHERE projectId = ? ORDER BY sortOrder, title",
+      "SELECT id, projectId, kind, title, description, details, externalLinks, avatarUrl, gallery, sortOrder AS [order] FROM knowledge_entities WHERE projectId = ? ORDER BY sortOrder, title",
       [projectId]
     );
-    return rows.map(({ details, externalLinks, ...entity }) => ({
+    return rows.map(({ details, externalLinks, gallery, ...entity }) => ({
       ...entity,
       details: details ? (JSON.parse(details) as KnowledgeEntity["details"]) : [],
       externalLinks: externalLinks ? (JSON.parse(externalLinks) as KnowledgeEntity["externalLinks"]) : [],
-    }));
+      gallery: gallery ? (JSON.parse(gallery) as string[]) : undefined
+    }));  
   }
 
   async createKnowledgeEntity(entity: KnowledgeEntity): Promise<void> {
     await this.database.execute(
-      "INSERT INTO knowledge_entities (id, projectId, kind, title, description, details, externalLinks, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO knowledge_entities (id, projectId, kind, title, description, details, externalLinks, avatarUrl, gallery, sortOrder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       [
         entity.id,
         entity.projectId,
@@ -172,6 +176,8 @@ export class SqliteProjectStorage implements ProjectStorage {
         entity.description ?? null,
         JSON.stringify(entity.details ?? []),
         JSON.stringify(entity.externalLinks ?? []),
+        entity.avatarUrl ?? null,
+        JSON.stringify(entity.gallery ?? []),
         entity.order ?? 0,
       ]
     );
@@ -179,13 +185,15 @@ export class SqliteProjectStorage implements ProjectStorage {
 
   async updateKnowledgeEntity(entity: KnowledgeEntity): Promise<void> {
     const result = await this.database.execute(
-      "UPDATE knowledge_entities SET kind = ?, title = ?, description = ?, details = ?, externalLinks = ?, sortOrder = ? WHERE id = ? AND projectId = ?",
+      "UPDATE knowledge_entities SET kind = ?, title = ?, description = ?, details = ?, externalLinks = ?, avatarUrl = ?, gallery = ?, sortOrder = ? WHERE id = ? AND projectId = ?",
       [
         entity.kind,
         entity.title,
         entity.description ?? null,
         JSON.stringify(entity.details ?? []),
         JSON.stringify(entity.externalLinks ?? []),
+        entity.avatarUrl ?? null,
+        JSON.stringify(entity.gallery ?? []),
         entity.order ?? 0,
         entity.id,
         entity.projectId,
@@ -836,15 +844,17 @@ export async function applySchema(database: SqliteDatabase): Promise<void> {
   }
 
   await database.execute(`CREATE TABLE IF NOT EXISTS knowledge_entities (
-    id TEXT PRIMARY KEY, projectId TEXT NOT NULL, kind TEXT NOT NULL,
-    title TEXT NOT NULL, description TEXT, details TEXT, externalLinks TEXT,
-    sortOrder INTEGER NOT NULL DEFAULT 0,
-    FOREIGN KEY (projectId) REFERENCES projects(id))`);
+  id TEXT PRIMARY KEY, projectId TEXT NOT NULL, kind TEXT NOT NULL,
+  title TEXT NOT NULL, description TEXT, details TEXT, externalLinks TEXT,
+  avatarUrl TEXT, gallery TEXT,
+  sortOrder INTEGER NOT NULL DEFAULT 0,
+  FOREIGN KEY (projectId) REFERENCES projects(id))`);
   const entityColumns = await database.select<{ name: string }[]>("PRAGMA table_info(knowledge_entities)");
-  for (const column of ["details", "externalLinks"]) {
+  for (const column of ["details", "externalLinks", "avatarUrl", "gallery"]) {
     if (!entityColumns.some((item) => item.name === column))
       await database.execute(`ALTER TABLE knowledge_entities ADD COLUMN ${column} TEXT`);
   }
+  
   if (!entityColumns.some((column) => column.name === "sortOrder")) {
     await database.execute("ALTER TABLE knowledge_entities ADD COLUMN sortOrder INTEGER NOT NULL DEFAULT 0");
   }

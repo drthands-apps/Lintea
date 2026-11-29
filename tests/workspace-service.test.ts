@@ -411,4 +411,39 @@ describe("WorkspaceService", () => {
       expect(entity.details).toBeUndefined();
     });
   });
+  describe("createKnowledgeEntity con imágenes", () => {
+    it("crea una ficha con avatar y galería", async () => {
+      const { service } = createTestService();
+      const project = await createProjectWithService(service);
+
+      const entity = await service.createKnowledgeEntity({
+        projectId: project.id,
+        kind: "character",
+        title: "Alicia",
+        avatarUrl: "https://example.com/alicia.jpg",
+        gallery: ["https://example.com/a1.jpg", "https://example.com/a2.jpg"],
+      });
+
+      expect(entity.avatarUrl).toBe("https://example.com/alicia.jpg");
+      expect(entity.gallery).toEqual(["https://example.com/a1.jpg", "https://example.com/a2.jpg"]);
+
+      const listed = await service.listKnowledgeEntities(project.id);
+      expect(listed[0]!.avatarUrl).toBe("https://example.com/alicia.jpg");
+      expect(listed[0]!.gallery).toHaveLength(2);
+    });
+
+    it("crea una ficha sin imágenes si no se pasan", async () => {
+      const { service } = createTestService();
+      const project = await createProjectWithService(service);
+
+      const entity = await service.createKnowledgeEntity({
+        projectId: project.id,
+        kind: "other",
+        title: "Nota",
+      });
+
+      expect(entity.avatarUrl).toBeUndefined();
+      expect(entity.gallery).toBeUndefined();
+    });
+  });
 });

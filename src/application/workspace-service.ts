@@ -160,6 +160,8 @@ export class WorkspaceService {
     description?: string;
     details?: EntityDetail[];
     externalLinks?: ExternalLink[];
+    avatarUrl?: string;
+    gallery?: string[];
   }): Promise<KnowledgeEntity> {
     const title = input.title.trim();
     if (!title) throw new Error("El nombre de la ficha no puede estar vacío.");
@@ -171,12 +173,14 @@ export class WorkspaceService {
       description: input.description?.trim() || undefined,
       details: input.details?.length ? input.details : undefined,
       externalLinks: input.externalLinks?.length ? input.externalLinks : undefined,
+      avatarUrl: input.avatarUrl?.trim() || undefined,
+      gallery: input.gallery?.length ? input.gallery : undefined,
       order: (await this.storage.listKnowledgeEntities(input.projectId)).length,
     };
     await this.storage.createKnowledgeEntity(entity);
     return entity;
   }
-
+  
   listKnowledgeEntities(projectId: Id): Promise<KnowledgeEntity[]> {
     return this.storage.listKnowledgeEntities(projectId);
   }

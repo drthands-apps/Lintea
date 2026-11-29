@@ -104,6 +104,10 @@ export interface KnowledgeEntity {
   description?: string;
   details?: EntityDetail[];
   externalLinks?: ExternalLink[];
+  /** Referencia (URL o ruta) a la imagen principal de la ficha. */
+  avatarUrl?: string;
+  /** Referencias a imágenes adicionales. */
+  gallery?: string[];
   order?: number;
 }
 
