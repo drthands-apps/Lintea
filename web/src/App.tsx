@@ -1066,6 +1066,7 @@ export default function App() {
   }
 
   function requestRestoreVersion(version: DocumentVersion) {
+    console.log("[Lintea] requestRestoreVersion", { version, activeDocument });
     if (!activeDocument) return;
     setPendingRestoreVersion(version);
     setRestoreLabelDraft(`Antes de restaurar «${version.label || version.title || "documento"}»`);
@@ -4828,6 +4829,63 @@ export default function App() {
             <div style={{ display: "flex", justifyContent: "flex-end" }}>
               <button className="primary-button" onClick={() => void confirmHideInfo()}>
                 {pendingHideAction.kind === "hide" ? "Ocultar" : "Mostrar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {pendingRestoreVersion && activeDocument && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.4)",
+            display: "grid",
+            placeItems: "center",
+            zIndex: 100,
+          }}>
+          <div
+            style={{
+              background: "#fbfaf6",
+              padding: "24px",
+              borderRadius: "12px",
+              maxWidth: "480px",
+              width: "90%",
+            }}>
+            <h3 style={{ marginTop: 0 }}>
+              Recuperar «{pendingRestoreVersion.label || pendingRestoreVersion.title || "salvaguarda"}»
+            </h3>
+            <p style={{ fontSize: "12px", color: "#6f7369" }}>
+              Se recuperará el estado guardado el{" "}
+              {new Date(pendingRestoreVersion.capturedAt).toLocaleString("es-ES", {
+                dateStyle: "long",
+                timeStyle: "short",
+              })}
+              .
+            </p>
+            <p style={{ fontSize: "12px", color: "#6f7369" }}>
+              Antes de recuperar, el estado actual se guardará como una nueva salvaguarda titulada{" "}
+              <strong>«{restoreLabelDraft.trim() || "Sin título"}»</strong>.
+              {currentVersionId === pendingRestoreVersion.id
+                ? " El estado actual ya coincide con esta salvaguarda: no se creará una nueva."
+                : " El historial no se borra: podrás volver a cualquiera de las dos versiones."}
+            </p>
+            <label style={{ display: "block", fontSize: "11px", marginBottom: "4px" }}>
+              Título de la nueva salvaguarda
+            </label>
+            <input
+              value={restoreLabelDraft}
+              onChange={(event) => setRestoreLabelDraft(event.target.value)}
+              style={{ width: "100%", padding: "8px", marginBottom: "16px" }}
+            />
+            <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+              <button className="version-restore-button" onClick={() => setPendingRestoreVersion(null)}>
+                Cancelar
+              </button>
+              <button className="primary-button" onClick={() => void confirmRestoreVersion()} disabled={saving}>
+                {saving ? "Restaurando…" : "Recuperar y guardar estado actual"}
               </button>
             </div>
           </div>
