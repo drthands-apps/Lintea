@@ -379,6 +379,7 @@ export default function App() {
   const [editingVersionLabel, setEditingVersionLabel] = useState<Id | null>(null);
   const [pendingRestoreVersion, setPendingRestoreVersion] = useState<DocumentVersion | null>(null);
   const [diffVersion, setDiffVersion] = useState<DocumentVersion | null>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [diffPanelPos, setDiffPanelPos] = useState<{
     x: number;
     y: number;
@@ -638,6 +639,10 @@ export default function App() {
   useEffect(() => {
     function handleEditorShortcuts(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        if (previewImage) {
+          setPreviewImage(null);
+          return;
+        }
         if (contextMenu) {
           closeContextMenu();
           return;
@@ -1926,6 +1931,13 @@ export default function App() {
     }
   }
 
+  function openImagePreview(ref: string) {
+    setPreviewImage(resolveImageSrc(ref));
+  }
+  function closeImagePreview() {
+    setPreviewImage(null);
+  }
+
   async function moveChapter(documentId: Id, direction: -1 | 1) {
     const chapters = documents
       .filter((item) => item.kind === "chapter")
@@ -2361,16 +2373,29 @@ export default function App() {
                         key={entity.id}
                         open={selectedEntityId === entity.id}>
                         <summary>
-                          {entity.avatarUrl && (
-                            <img
-                              className="entity-avatar"
-                              src={resolveImageSrc(entity.avatarUrl)}
-                              alt=""
-                              onError={(event) => {
-                                event.currentTarget.style.display = "none";
-                              }}
-                            />
-                          )}
+                          {entity.avatarUrl &&
+                            (() => {
+                              const avatarRef = entity.avatarUrl!;
+                              return (
+                                <img
+                                  className="entity-avatar-preview"
+                                  src={resolveImageSrc(avatarRef)}
+                                  alt=""
+                                  role="button"
+                                  tabIndex={0}
+                                  onClick={() => openImagePreview(avatarRef)}
+                                  onKeyDown={(event) => {
+                                    if (event.key === "Enter" || event.key === " ") {
+                                      event.preventDefault();
+                                      openImagePreview(avatarRef);
+                                    }
+                                  }}
+                                  onError={(event) => {
+                                    event.currentTarget.style.display = "none";
+                                  }}
+                                />
+                              );
+                            })()}
                           <span className="entity-kind-label">{entityKindLabel(entity.kind)}</span>
                           <strong>{entity.title}</strong>
                           <span className="entity-usage-count">{entityUsage(entity.id).length} vínculos</span>
@@ -2396,6 +2421,16 @@ export default function App() {
                               ↓
                             </button>
                           </span>
+                          <button
+                            type="button"
+                            className="primary-button entity-save-button"
+                            onClick={(event) => {
+                              event.preventDefault();
+                              event.stopPropagation();
+                              void saveEntity(entity);
+                            }}>
+                            Guardar ficha
+                          </button>
                         </summary>
                         <div className="entity-card-editor">
                           <label>
@@ -2473,16 +2508,29 @@ export default function App() {
                               )}
                             </div>
                             <div className="entity-avatar-editor">
-                              {entity.avatarUrl && (
-                                <img
-                                  className="entity-avatar-preview"
-                                  src={resolveImageSrc(entity.avatarUrl)}
-                                  alt=""
-                                  onError={(event) => {
-                                    event.currentTarget.style.display = "none";
-                                  }}
-                                />
-                              )}
+                              {entity.avatarUrl &&
+                                (() => {
+                                  const avatarRef = entity.avatarUrl!;
+                                  return (
+                                    <img
+                                      className="entity-avatar-preview"
+                                      src={resolveImageSrc(avatarRef)}
+                                      alt=""
+                                      role="button"
+                                      tabIndex={0}
+                                      onClick={() => openImagePreview(avatarRef)}
+                                      onKeyDown={(event) => {
+                                        if (event.key === "Enter" || event.key === " ") {
+                                          event.preventDefault();
+                                          openImagePreview(avatarRef);
+                                        }
+                                      }}
+                                      onError={(event) => {
+                                        event.currentTarget.style.display = "none";
+                                      }}
+                                    />
+                                  );
+                                })()}
                               <input
                                 aria-label="URL o ruta del avatar"
                                 value={entity.avatarUrl ?? ""}
@@ -2517,6 +2565,15 @@ export default function App() {
                                     className="entity-gallery-preview"
                                     src={resolveImageSrc(url)}
                                     alt=""
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => openImagePreview(url)}
+                                    onKeyDown={(event) => {
+                                      if (event.key === "Enter" || event.key === " ") {
+                                        event.preventDefault();
+                                        openImagePreview(url);
+                                      }
+                                    }}
                                     onError={(event) => {
                                       event.currentTarget.style.display = "none";
                                     }}
@@ -4834,6 +4891,7 @@ export default function App() {
           </div>
         </div>
       )}
+
       {pendingRestoreVersion && activeDocument && (
         <div
           role="dialog"
@@ -5138,6 +5196,52 @@ export default function App() {
               </button>
             </>
           )}
+        </div>
+      )}
+      {previewImage && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={closeImagePreview}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.85)",
+            display: "grid",
+            placeItems: "center",
+            zIndex: 300,
+            cursor: "zoom-out",
+          }}>
+          <img
+            src={previewImage}
+            alt=""
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              maxWidth: "90vw",
+              maxHeight: "90vh",
+              objectFit: "contain",
+              borderRadius: "8px",
+              boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
+            }}
+          />
+          <button
+            type="button"
+            onClick={closeImagePreview}
+            style={{
+              position: "absolute",
+              top: "16px",
+              right: "16px",
+              background: "rgba(255,255,255,0.9)",
+              border: "none",
+              borderRadius: "50%",
+              width: "36px",
+              height: "36px",
+              cursor: "pointer",
+              fontSize: "18px",
+            }}
+            aria-label="Cerrar vista previa">
+            ✕
+          </button>
         </div>
       )}
     </>

@@ -62,6 +62,7 @@ CRÓNICA POR SESIÓN (resumida)
 - 26 nov: fichas (búsqueda por tipo, plantilla de campos). master 38e8f69.
 - 27 nov: SQLite real en tests (better-sqlite3, applySchema). master ee6f93e.
 - 28 nov: limpieza de temporales, idempotencia de applySchema, logo, ayuda ampliada. master c68181d.
-1. el boton de guardar la ficha deberia ser visible siempre caso contrario es facil olvidar guardar, sobre todo para usuarios noveles.
-2. las imagenes deberian actuar como un boton que abra la imagen original a tamaño real, el hecho de usar un recuadro reducido puede ocultar detalles, 
-3.- aun trabajaremos en la presentacion de los botones, si bien ahora el tamaño es mas acorde, queda poco profesional, tendremos que hacer un diseño mas cuidado, aunque eso puede quedar para cuando refactoricemos y hagamos los ficheros
+Pendiente de imágenes (anotado 29 nov):
+1. El botón «Guardar ficha» debería ser visible siempre, no solo al final del editor, para evitar olvidos.
+2. Las imágenes deberían actuar como botón para abrir la imagen original a tamaño real (un recuadro pequeño puede ocultar detalles).
+3. La presentación de los botones aún no es profesional; se cuidará cuando se refactorice App.tsx y se haga un sistema de botones coherente (.btn, .btn-primary, .btn-danger, .btn-icon).

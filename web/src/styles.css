@@ -2548,3 +2548,7 @@ details.context-section:not(.project-context)[open] > summary::after {
 .entity-detail-row button:hover {
   background: #ece9df;
 }
+.entity-avatar-preview,
+.entity-gallery-preview {
+  cursor: zoom-in;
+}
