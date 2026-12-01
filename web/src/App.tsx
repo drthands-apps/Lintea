@@ -338,6 +338,7 @@ export default function App() {
   });
   const [showProjectMenu, setShowProjectMenu] = useState(false);
   const [newProjectTitle, setNewProjectTitle] = useState("");
+  const [pendingDeleteProject, setPendingDeleteProject] = useState<Project | null>(null);
   const [newEntityTitle, setNewEntityTitle] = useState("");
   const [newEntityKind, setNewEntityKind] = useState<KnowledgeEntity["kind"]>("character");
   const [entityRelationKind, setEntityRelationKind] = useState<RelationKind>("mentions");
@@ -963,6 +964,51 @@ export default function App() {
       setError(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo crear el proyecto.");
+    }
+  }
+
+  function requestDeleteProject(target: Project) {
+    setPendingDeleteProject(target);
+    setShowProjectMenu(false);
+  }
+
+  async function confirmDeleteProject() {
+    if (!pendingDeleteProject) return;
+    const target = pendingDeleteProject;
+    try {
+      const service = await getWorkspace();
+      await service.deleteProject(target.id);
+      const remaining = projects.filter((item) => item.id !== target.id);
+      setProjects(remaining);
+
+      if (project?.id === target.id) {
+        // El proyecto borrado era el activo: dejar la interfaz vacía.
+        setProject(null);
+        setProjectId(null);
+        setProjectTitleDraft("");
+        setContextDraft(null);
+        setDocuments([]);
+        setEntities([]);
+        setSources([]);
+        setRelations([]);
+        setProjectComposition([]);
+        setAuthorNotes([]);
+        setTags([]);
+        setTagAssignments([]);
+        setActiveId(null);
+        setActiveView("writing");
+        setSelectedEntityId(null);
+        setSelectedSourceId(null);
+        setSelectedNoteId(null);
+        setSearchQuery("");
+        setShowSearchResults(false);
+        window.localStorage.removeItem("lintea.activeProjectId");
+      }
+
+      setPendingDeleteProject(null);
+      setError(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo eliminar el proyecto.");
     }
   }
 
@@ -2097,6 +2143,11 @@ export default function App() {
                   }}>
                   Ayuda
                 </button>
+                {project && (
+                  <button className="danger-button" onClick={() => requestDeleteProject(project)}>
+                    Eliminar proyecto actual
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -5242,6 +5293,46 @@ export default function App() {
             aria-label="Cerrar vista previa">
             ✕
           </button>
+        </div>
+      )}
+      {pendingDeleteProject && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.4)",
+            display: "grid",
+            placeItems: "center",
+            zIndex: 100,
+          }}>
+          <div
+            style={{
+              background: "#fbfaf6",
+              padding: "24px",
+              borderRadius: "12px",
+              maxWidth: "520px",
+              width: "90%",
+            }}>
+            <h3 style={{ marginTop: 0 }}>Eliminar «{pendingDeleteProject.title}»</h3>
+            <p style={{ fontSize: "13px", color: "#6f7369" }}>
+              Esta acción borrará el proyecto actual y todos sus datos: documentos, versiones, fichas, fuentes, notas,
+              etiquetas y relaciones. No se puede deshacer.
+            </p>
+            <p style={{ fontSize: "13px", color: "#6f7369" }}>
+              Si quieres conservar una copia, expórtala antes de continuar (la exportación de proyectos estará
+              disponible próximamente).
+            </p>
+            <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+              <button className="version-restore-button" onClick={() => setPendingDeleteProject(null)}>
+                Cancelar
+              </button>
+              <button className="danger-button" onClick={() => void confirmDeleteProject()}>
+                Eliminar definitivamente
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>
