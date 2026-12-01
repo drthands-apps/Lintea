@@ -66,3 +66,12 @@ Pendiente de imágenes (anotado 29 nov):
 1. El botón «Guardar ficha» debería ser visible siempre, no solo al final del editor, para evitar olvidos.
 2. Las imágenes deberían actuar como botón para abrir la imagen original a tamaño real (un recuadro pequeño puede ocultar detalles).
 3. La presentación de los botones aún no es profesional; se cuidará cuando se refactorice App.tsx y se haga un sistema de botones coherente (.btn, .btn-primary, .btn-danger, .btn-icon).
+Sesión 1 dic (borrado de proyectos): master en <hash>.
+- ProjectStorage.deleteProject(projectId) en la interfaz, MemoryProjectStorage y SqliteProjectStorage.
+- SqliteProjectStorage.deleteProject es transaccional (BEGIN/COMMIT/ROLLBACK) y borra todas las tablas hijas (passage_tag_assignments, tag_assignments, project_tags, version_relations, composition_entries, relations, author_notes, document_versions, knowledge_entities, sources, documents) antes que projects.
+- WorkspaceService.deleteProject valida que el proyecto exista y llama al storage.
+- Tests: 2 en fake (borra datos, rechaza inexistente) + 2 en SQLite real (sin filas huérfanas, transaccional). Total: 187 tests.
+- Decisiones: borrado real y total, sin salvaguarda automática; consulta previa de exportación (cuando exista el export LinteaZip); si se borra el proyecto activo, la interfaz queda vacía de documentos (el usuario decide).
+- Pendiente de UI: botón «Eliminar proyecto» en el menú, diálogo de confirmación con recuento y advertencia, manejo del proyecto activo borrado.
+- TODO: test de rollback explícito (mockear database.execute para forzar un fallo a mitad y verificar que ROLLBACK deja la BD intacta).
+- Proceso acordado: reservar un día a la semana para revisar pendientes que no son objetivo inmediato.
