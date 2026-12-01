@@ -9,6 +9,11 @@ class BetterSqliteAdapter implements SqliteDatabase {
   constructor(private readonly db: BetterSqlite3.Database) {}
 
   async execute(query: string, bindValues: unknown[] = []) {
+    const trimmed = query.trim().toUpperCase();
+    if (trimmed === "BEGIN" || trimmed === "COMMIT" || trimmed === "ROLLBACK") {
+      this.db.exec(query);
+      return { rowsAffected: 0 };
+    }
     const result = this.db.prepare(query).run(...(bindValues as any[]));
     return { rowsAffected: result.changes };
   }

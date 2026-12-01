@@ -17,6 +17,7 @@ export interface ProjectStorage {
   getProject(projectId: Id): Promise<Project | null>;
   createProject(project: Project): Promise<void>;
   updateProject(project: Project): Promise<void>;
+  deleteProject(projectId: Id): Promise<void>;
   listDocuments(projectId: Id): Promise<DocumentRecord[]>;
   getDocument(documentId: Id): Promise<DocumentRecord | null>;
   createDocument(document: DocumentRecord): Promise<void>;
@@ -42,10 +43,7 @@ export interface ProjectStorage {
   createAuthorNote(note: AuthorNote): Promise<void>;
   updateAuthorNote(note: AuthorNote): Promise<void>;
   deleteAuthorNote(projectId: Id, noteId: Id): Promise<void>;
-  listDocumentVersions(
-    documentId: Id,
-    options?: { includeHidden?: boolean },
-  ): Promise<DocumentVersion[]>;
+  listDocumentVersions(documentId: Id, options?: { includeHidden?: boolean }): Promise<DocumentVersion[]>;
   getDocumentVersion(versionId: Id): Promise<DocumentVersion | null>;
   createDocumentVersion(version: DocumentVersion): Promise<void>;
   deleteDocumentVersion(versionId: Id): Promise<void>;

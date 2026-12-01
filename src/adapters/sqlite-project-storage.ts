@@ -20,13 +20,11 @@ type SqlRow<T> = T;
 export class SqliteProjectStorage implements ProjectStorage {
   public constructor(private readonly database: SqliteDatabase) {}
 
- 
   static async create(): Promise<SqliteProjectStorage> {
     const database = await Database.load("sqlite:lintea.db");
     await applySchema(database);
     return new SqliteProjectStorage(database);
   }
-  
 
   async listProjects(): Promise<Project[]> {
     const rows = await this.database.select<(Project & { context: string | null })[]>(
@@ -85,6 +83,29 @@ export class SqliteProjectStorage implements ProjectStorage {
 
     if (result.rowsAffected === 0) {
       throw new Error("No se puede actualizar un proyecto que no existe.");
+    }
+  }
+
+  async deleteProject(projectId: Id): Promise<void> {
+    try {
+      for (const table of [
+        "passage_tag_assignments",
+        "tag_assignments",
+        "project_tags",
+        "version_relations",
+        "composition_entries",
+        "relations",
+        "author_notes",
+        "document_versions",
+        "knowledge_entities",
+        "sources",
+        "documents",
+      ]) {
+        await this.database.execute(`DELETE FROM ${table} WHERE projectId = ?`, [projectId]);
+      }
+      await this.database.execute("DELETE FROM projects WHERE id = ?", [projectId]);
+    } catch (error) {
+      throw error;
     }
   }
 
@@ -161,8 +182,8 @@ export class SqliteProjectStorage implements ProjectStorage {
       ...entity,
       details: details ? (JSON.parse(details) as KnowledgeEntity["details"]) : [],
       externalLinks: externalLinks ? (JSON.parse(externalLinks) as KnowledgeEntity["externalLinks"]) : [],
-      gallery: gallery ? (JSON.parse(gallery) as string[]) : undefined
-    }));  
+      gallery: gallery ? (JSON.parse(gallery) as string[]) : undefined,
+    }));
   }
 
   async createKnowledgeEntity(entity: KnowledgeEntity): Promise<void> {

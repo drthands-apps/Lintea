@@ -92,6 +92,13 @@ export class WorkspaceService {
   listDocuments(projectId: Id): Promise<DocumentRecord[]> {
     return this.storage.listDocuments(projectId);
   }
+  async deleteProject(projectId: Id): Promise<void> {
+    const projects = await this.storage.listProjects();
+    if (!projects.some((project) => project.id === projectId)) {
+      throw new Error("No se puede eliminar un proyecto que no existe.");
+    }
+    await this.storage.deleteProject(projectId);
+  }
 
   async createDocument(input: CreateDocumentInput): Promise<DocumentRecord> {
     const project = await this.storage.getProject(input.projectId);
@@ -180,7 +187,7 @@ export class WorkspaceService {
     await this.storage.createKnowledgeEntity(entity);
     return entity;
   }
-  
+
   listKnowledgeEntities(projectId: Id): Promise<KnowledgeEntity[]> {
     return this.storage.listKnowledgeEntities(projectId);
   }

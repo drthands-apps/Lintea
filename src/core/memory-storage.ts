@@ -70,6 +70,40 @@ export class MemoryProjectStorage implements ProjectStorage {
 
     this.projects.set(project.id, copyProject(project));
   }
+  async deleteProject(projectId: Id): Promise<void> {
+    this.projects.delete(projectId);
+
+    for (const [id, document] of this.documents) {
+      if (document.projectId === projectId) this.documents.delete(id);
+    }
+    for (const [id, version] of this.versions) {
+      if (version.projectId === projectId) this.versions.delete(id);
+    }
+    for (const [id, relation] of this.versionRelations) {
+      if (relation.projectId === projectId) this.versionRelations.delete(id);
+    }
+    for (const [id, entity] of this.entities) {
+      if (entity.projectId === projectId) this.entities.delete(id);
+    }
+    for (const [id, source] of this.sources) {
+      if (source.projectId === projectId) this.sources.delete(id);
+    }
+    for (const [id, relation] of this.relations) {
+      if (relation.projectId === projectId) this.relations.delete(id);
+    }
+    for (const [id, entry] of this.composition) {
+      if (entry.projectId === projectId) this.composition.delete(id);
+    }
+    for (const [id, note] of this.notes) {
+      if (note.projectId === projectId) this.notes.delete(id);
+    }
+    for (const [id, tag] of this.tags) {
+      if (tag.projectId === projectId) this.tags.delete(id);
+    }
+    for (const [key, assignment] of this.tagAssignments) {
+      if (assignment.projectId === projectId) this.tagAssignments.delete(key);
+    }
+  }
 
   async listDocuments(projectId: Id): Promise<DocumentRecord[]> {
     return [...this.documents.values()]
@@ -121,26 +155,19 @@ export class MemoryProjectStorage implements ProjectStorage {
   async listKnowledgeEntities(projectId: Id): Promise<KnowledgeEntity[]> {
     return [...this.entities.values()]
       .filter((item) => item.projectId === projectId)
-      .sort(
-        (a, b) =>
-          (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title),
-      )
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title))
       .map(copyEntity);
   }
 
   async createKnowledgeEntity(entity: KnowledgeEntity): Promise<void> {
-    if (!this.projects.has(entity.projectId))
-      throw new Error("El proyecto de la ficha no existe.");
-    if (this.entities.has(entity.id))
-      throw new Error("Ya existe una ficha con ese identificador.");
+    if (!this.projects.has(entity.projectId)) throw new Error("El proyecto de la ficha no existe.");
+    if (this.entities.has(entity.id)) throw new Error("Ya existe una ficha con ese identificador.");
     this.entities.set(entity.id, copyEntity(entity));
   }
 
   async updateKnowledgeEntity(entity: KnowledgeEntity): Promise<void> {
-    if (!this.entities.has(entity.id))
-      throw new Error("No se puede actualizar una ficha que no existe.");
-    if (!this.projects.has(entity.projectId))
-      throw new Error("El proyecto de la ficha no existe.");
+    if (!this.entities.has(entity.id)) throw new Error("No se puede actualizar una ficha que no existe.");
+    if (!this.projects.has(entity.projectId)) throw new Error("El proyecto de la ficha no existe.");
     this.entities.set(entity.id, copyEntity(entity));
   }
 
@@ -154,8 +181,7 @@ export class MemoryProjectStorage implements ProjectStorage {
         (type === "entity" || type === "event") && targetId === entityId;
       if (
         relation.projectId === projectId &&
-        (referencesEntity(relation.fromType, relation.fromId) ||
-          referencesEntity(relation.toType, relation.toId))
+        (referencesEntity(relation.fromType, relation.fromId) || referencesEntity(relation.toType, relation.toId))
       ) {
         this.relations.delete(id);
       }
@@ -178,26 +204,19 @@ export class MemoryProjectStorage implements ProjectStorage {
   async listSources(projectId: Id): Promise<SourceRecord[]> {
     return [...this.sources.values()]
       .filter((item) => item.projectId === projectId)
-      .sort(
-        (a, b) =>
-          (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title),
-      )
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.title.localeCompare(b.title))
       .map((item) => ({ ...item }));
   }
 
   async createSource(source: SourceRecord): Promise<void> {
-    if (!this.projects.has(source.projectId))
-      throw new Error("El proyecto de la fuente no existe.");
-    if (this.sources.has(source.id))
-      throw new Error("Ya existe una fuente con ese identificador.");
+    if (!this.projects.has(source.projectId)) throw new Error("El proyecto de la fuente no existe.");
+    if (this.sources.has(source.id)) throw new Error("Ya existe una fuente con ese identificador.");
     this.sources.set(source.id, { ...source });
   }
 
   async updateSource(source: SourceRecord): Promise<void> {
-    if (!this.sources.has(source.id))
-      throw new Error("No se puede actualizar una fuente que no existe.");
-    if (!this.projects.has(source.projectId))
-      throw new Error("El proyecto de la fuente no existe.");
+    if (!this.sources.has(source.id)) throw new Error("No se puede actualizar una fuente que no existe.");
+    if (!this.projects.has(source.projectId)) throw new Error("El proyecto de la fuente no existe.");
     this.sources.set(source.id, { ...source });
   }
 
@@ -215,11 +234,7 @@ export class MemoryProjectStorage implements ProjectStorage {
       }
     }
     for (const [id, note] of this.notes) {
-      if (
-        note.projectId === projectId &&
-        note.targetType === "source" &&
-        note.targetId === sourceId
-      ) {
+      if (note.projectId === projectId && note.targetType === "source" && note.targetId === sourceId) {
         this.notes.set(id, {
           ...note,
           targetType: undefined,
@@ -239,10 +254,8 @@ export class MemoryProjectStorage implements ProjectStorage {
   }
 
   async createRelation(relation: Relation): Promise<void> {
-    if (!this.projects.has(relation.projectId))
-      throw new Error("El proyecto de la relación no existe.");
-    if (this.relations.has(relation.id))
-      throw new Error("Ya existe una relación con ese identificador.");
+    if (!this.projects.has(relation.projectId)) throw new Error("El proyecto de la relación no existe.");
+    if (this.relations.has(relation.id)) throw new Error("Ya existe una relación con ese identificador.");
     this.relations.set(relation.id, {
       ...relation,
       anchor: relation.anchor ? { ...relation.anchor } : undefined,
@@ -273,44 +286,28 @@ export class MemoryProjectStorage implements ProjectStorage {
   async createCompositionEntry(entry: CompositionEntry): Promise<void> {
     const chapter = this.documents.get(entry.chapterId);
     const fragment = this.documents.get(entry.fragmentId);
-    if (
-      !chapter ||
-      !fragment ||
-      chapter.projectId !== entry.projectId ||
-      fragment.projectId !== entry.projectId
-    ) {
-      throw new Error(
-        "El capítulo y el fragmento deben pertenecer al mismo proyecto.",
-      );
+    if (!chapter || !fragment || chapter.projectId !== entry.projectId || fragment.projectId !== entry.projectId) {
+      throw new Error("El capítulo y el fragmento deben pertenecer al mismo proyecto.");
     }
     if (chapter.kind !== "chapter" || fragment.kind !== "fragment") {
       throw new Error("La composición requiere un capítulo y un fragmento.");
     }
-    if (this.composition.has(entry.id))
-      throw new Error("Ya existe una pieza con ese identificador.");
+    if (this.composition.has(entry.id)) throw new Error("Ya existe una pieza con ese identificador.");
     this.composition.set(entry.id, { ...entry });
   }
 
   async deleteCompositionEntry(chapterId: Id, entryId: Id): Promise<void> {
-    if (this.composition.get(entryId)?.chapterId === chapterId)
-      this.composition.delete(entryId);
+    if (this.composition.get(entryId)?.chapterId === chapterId) this.composition.delete(entryId);
   }
 
-  async reorderCompositionEntries(
-    chapterId: Id,
-    entryIds: Id[],
-  ): Promise<void> {
-    const entries = [...this.composition.values()].filter(
-      (item) => item.chapterId === chapterId,
-    );
+  async reorderCompositionEntries(chapterId: Id, entryIds: Id[]): Promise<void> {
+    const entries = [...this.composition.values()].filter((item) => item.chapterId === chapterId);
     if (
       entries.length !== entryIds.length ||
       new Set(entryIds).size !== entryIds.length ||
       entries.some((item) => !entryIds.includes(item.id))
     ) {
-      throw new Error(
-        "El nuevo orden debe incluir cada pieza del capítulo exactamente una vez.",
-      );
+      throw new Error("El nuevo orden debe incluir cada pieza del capítulo exactamente una vez.");
     }
     entryIds.forEach((id, order) => {
       const entry = this.composition.get(id)!;
@@ -321,27 +318,19 @@ export class MemoryProjectStorage implements ProjectStorage {
   async listAuthorNotes(projectId: Id): Promise<AuthorNote[]> {
     return [...this.notes.values()]
       .filter((note) => note.projectId === projectId)
-      .sort(
-        (a, b) =>
-          (a.order ?? 0) - (b.order ?? 0) ||
-          b.updatedAt.localeCompare(a.updatedAt),
-      )
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || b.updatedAt.localeCompare(a.updatedAt))
       .map((note) => ({ ...note }));
   }
 
   async createAuthorNote(note: AuthorNote): Promise<void> {
-    if (!this.projects.has(note.projectId))
-      throw new Error("El proyecto de la nota no existe.");
-    if (this.notes.has(note.id))
-      throw new Error("Ya existe una nota con ese identificador.");
+    if (!this.projects.has(note.projectId)) throw new Error("El proyecto de la nota no existe.");
+    if (this.notes.has(note.id)) throw new Error("Ya existe una nota con ese identificador.");
     this.notes.set(note.id, { ...note });
   }
 
   async updateAuthorNote(note: AuthorNote): Promise<void> {
-    if (!this.notes.has(note.id))
-      throw new Error("No se puede actualizar una nota que no existe.");
-    if (!this.projects.has(note.projectId))
-      throw new Error("El proyecto de la nota no existe.");
+    if (!this.notes.has(note.id)) throw new Error("No se puede actualizar una nota que no existe.");
+    if (!this.projects.has(note.projectId)) throw new Error("El proyecto de la nota no existe.");
     this.notes.set(note.id, { ...note });
   }
 
@@ -352,10 +341,7 @@ export class MemoryProjectStorage implements ProjectStorage {
     }
   }
 
-  async listDocumentVersions(
-    documentId: Id,
-    options: { includeHidden?: boolean } = {},
-  ): Promise<DocumentVersion[]> {
+  async listDocumentVersions(documentId: Id, options: { includeHidden?: boolean } = {}): Promise<DocumentVersion[]> {
     return [...this.versions.values()]
       .filter((version) => version.documentId === documentId)
       .filter((version) => options.includeHidden || !version.hidden)
@@ -380,9 +366,7 @@ export class MemoryProjectStorage implements ProjectStorage {
     }
 
     if (document.projectId !== version.projectId) {
-      throw new Error(
-        "El proyecto de la versión no coincide con el documento.",
-      );
+      throw new Error("El proyecto de la versión no coincide con el documento.");
     }
 
     this.versions.set(version.id, { ...version });
@@ -399,20 +383,14 @@ export class MemoryProjectStorage implements ProjectStorage {
   }
 
   async createTag(tag: Tag): Promise<void> {
-    if (!this.projects.has(tag.projectId))
-      throw new Error("El proyecto de la etiqueta no existe.");
-    if (this.tags.has(tag.id))
-      throw new Error("Ya existe una etiqueta con ese identificador.");
+    if (!this.projects.has(tag.projectId)) throw new Error("El proyecto de la etiqueta no existe.");
+    if (this.tags.has(tag.id)) throw new Error("Ya existe una etiqueta con ese identificador.");
     if (
       [...this.tags.values()].some(
-        (item) =>
-          item.projectId === tag.projectId &&
-          item.normalizedName === tag.normalizedName,
+        (item) => item.projectId === tag.projectId && item.normalizedName === tag.normalizedName
       )
     ) {
-      throw new Error(
-        "Ya existe una etiqueta con ese nombre en este proyecto.",
-      );
+      throw new Error("Ya existe una etiqueta con ese nombre en este proyecto.");
     }
     this.tags.set(tag.id, { ...tag });
   }
@@ -422,15 +400,10 @@ export class MemoryProjectStorage implements ProjectStorage {
       throw new Error("No se puede actualizar una etiqueta que no existe.");
     if (
       [...this.tags.values()].some(
-        (item) =>
-          item.id !== tag.id &&
-          item.projectId === tag.projectId &&
-          item.normalizedName === tag.normalizedName,
+        (item) => item.id !== tag.id && item.projectId === tag.projectId && item.normalizedName === tag.normalizedName
       )
     ) {
-      throw new Error(
-        "Ya existe una etiqueta con ese nombre en este proyecto.",
-      );
+      throw new Error("Ya existe una etiqueta con ese nombre en este proyecto.");
     }
     this.tags.set(tag.id, { ...tag });
   }
@@ -439,8 +412,7 @@ export class MemoryProjectStorage implements ProjectStorage {
     if (this.tags.get(tagId)?.projectId !== projectId) return;
     this.tags.delete(tagId);
     for (const [key, assignment] of this.tagAssignments) {
-      if (assignment.projectId === projectId && assignment.tagId === tagId)
-        this.tagAssignments.delete(key);
+      if (assignment.projectId === projectId && assignment.tagId === tagId) this.tagAssignments.delete(key);
     }
   }
 
@@ -458,41 +430,29 @@ export class MemoryProjectStorage implements ProjectStorage {
       throw new Error("La etiqueta no pertenece a este proyecto.");
     const targetExists =
       assignment.targetType === "document"
-        ? this.documents.get(assignment.targetId)?.projectId ===
-          assignment.projectId
+        ? this.documents.get(assignment.targetId)?.projectId === assignment.projectId
         : assignment.targetType === "entity"
-          ? this.entities.get(assignment.targetId)?.projectId ===
-            assignment.projectId
+          ? this.entities.get(assignment.targetId)?.projectId === assignment.projectId
           : assignment.targetType === "source"
-            ? this.sources.get(assignment.targetId)?.projectId ===
-              assignment.projectId
-            : this.notes.get(assignment.targetId)?.projectId ===
-              assignment.projectId;
-    if (!targetExists)
-      throw new Error("El elemento etiquetado no pertenece a este proyecto.");
+            ? this.sources.get(assignment.targetId)?.projectId === assignment.projectId
+            : this.notes.get(assignment.targetId)?.projectId === assignment.projectId;
+    if (!targetExists) throw new Error("El elemento etiquetado no pertenece a este proyecto.");
     const anchorKey = assignment.anchor
       ? `:${assignment.anchor.documentId}:${assignment.anchor.quote}:${assignment.anchor.prefix}:${assignment.anchor.suffix}`
       : "";
-    this.tagAssignments.set(
-      `${assignment.tagId}:${assignment.targetType}:${assignment.targetId}${anchorKey}`,
-      { ...assignment },
-    );
+    this.tagAssignments.set(`${assignment.tagId}:${assignment.targetType}:${assignment.targetId}${anchorKey}`, {
+      ...assignment,
+    });
   }
 
   async unassignTag(assignment: TagAssignment): Promise<void> {
     const anchorKey = assignment.anchor
       ? `:${assignment.anchor.documentId}:${assignment.anchor.quote}:${assignment.anchor.prefix}:${assignment.anchor.suffix}`
       : "";
-    this.tagAssignments.delete(
-      `${assignment.tagId}:${assignment.targetType}:${assignment.targetId}${anchorKey}`,
-    );
+    this.tagAssignments.delete(`${assignment.tagId}:${assignment.targetType}:${assignment.targetId}${anchorKey}`);
   }
 
-  private removeTagAssignments(
-    projectId: Id,
-    targetType: TagAssignment["targetType"],
-    targetId: Id,
-  ): void {
+  private removeTagAssignments(projectId: Id, targetType: TagAssignment["targetType"], targetId: Id): void {
     for (const [key, assignment] of this.tagAssignments) {
       if (
         assignment.projectId === projectId &&
@@ -512,18 +472,14 @@ export class MemoryProjectStorage implements ProjectStorage {
 
   async createVersionRelation(relation: VersionRelation): Promise<void> {
     if (this.versionRelations.has(relation.id)) {
-      throw new Error(
-        "Ya existe una relación de historial con ese identificador.",
-      );
+      throw new Error("Ya existe una relación de historial con ese identificador.");
     }
     this.versionRelations.set(relation.id, { ...relation });
   }
 
   async updateVersionRelation(relation: VersionRelation): Promise<void> {
     if (!this.versionRelations.has(relation.id)) {
-      throw new Error(
-        "No se puede actualizar una relación de historial que no existe.",
-      );
+      throw new Error("No se puede actualizar una relación de historial que no existe.");
     }
     this.versionRelations.set(relation.id, { ...relation });
   }
