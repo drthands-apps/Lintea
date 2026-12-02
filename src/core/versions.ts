@@ -364,7 +364,7 @@ function canonicalJson(value: unknown): string {
  * SHA-256 en JS puro. Devuelve hex. Se usa solo dentro de versions.ts
  * para no añadir dependencias al núcleo ni obligar a async en los tests.
  */
-function sha256Hex(input: string): string {
+export function sha256Hex(input: string): string {
   // Implementación compacta de SHA-256 (FIPS 180-4).
   // Ver https://datatracker.ietf.org/doc/html/rfc6234
   const bytes = new TextEncoder().encode(input);
