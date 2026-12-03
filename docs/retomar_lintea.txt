@@ -75,3 +75,54 @@ Sesión 1 dic (borrado de proyectos): master en <hash>.
 - Pendiente de UI: botón «Eliminar proyecto» en el menú, diálogo de confirmación con recuento y advertencia, manejo del proyecto activo borrado.
 - TODO: test de rollback explícito (mockear database.execute para forzar un fallo a mitad y verificar que ROLLBACK deja la BD intacta).
 - Proceso acordado: reservar un día a la semana para revisar pendientes que no son objetivo inmediato.
+CRÓNICA POR SESIÓN (continuación)
+- 2 dic: exportación Markdown.
+  - 679a554 refactor(versions): exportar sha256Hex.
+  - bf6ec5e feat(export): ExportService Markdown en modos texto y proyecto completo.
+  - c3eb638 docs(versions): comentario de sha256Hex actualizado.
+  - <d>    test(export): integración con SQLite real para el ExportService.
+  - 194 tests en verde, typecheck limpio.
+  - Decisiones cerradas:
+    - Doble modo de exportación: "text" (solo literario, no reimportable) y "full" (literario + bloque META JSON con manifiesto). El usuario elige; se le avisa del riesgo de edición externa.
+    - En exportación solo se salvaguarda la versión actual. Las versiones históricas quedan en Lintea (SQLite/LinTeaZip futuro).
+    - El .md "full": frontmatter YAML (lintea-format, lintea-kind, exported-at, manifest-hash) + texto literario + bloque <!-- LINTEA:META:start/end --> con JSON.stringify(meta, null, 2).
+    - manifest-hash = sha256Hex(metaJson) sobre el bloque META únicamente (no sobre el archivo completo). Permite detectar manipulación externa de metadatos en la futura importación.
+    - Las claves del bloque META, en orden: project, documents, knowledgeEntities, sources, relations, authorNotes, tags, tagAssignments, compositionEntries.
+    - compositionEntries indexado por capítulo: { [chapterId]: CompositionEntry[] }.
+    - Imágenes: solo referencias (avatarUrl, gallery[], externalLinks[]) en esta iteración. Empaquetado lintea-assets/ para una fase posterior.
+    - Nombre de archivo: slugify(project.title) + "-YYYY-MM-DD" + ("-full" si modo full) + ".md". slugify quita acentos y normaliza a [a-z0-9-].
+    - Fragmentos (kind "fragment") aparecen como sección propia en el .md (homogéneo con capítulos y notas). Las composition entries solo van en el bloque META del modo full.
+    - sha256Hex: implementación síncrona en JS puro, exportada desde versions.ts para reutilizarla en export-service.ts.
+    - ExportService: src/application/export-service.ts, constructor (storage, now), mismo patrón que WorkspaceService.
+- Futuro import: una modificación externa del .md se tratará como "sesión sin guardar". Se mostrará diff de cambios a reincorporar y se decidirá qué salvaguardar.
+
+PENDIENTE INMEDIATO (próxima sesión)
+- ExportDialog.tsx + plugin-fs:
+  - Instalar plugin-fs: npx tauri add fs (añade Cargo.toml, lib.rs, package.json y registro).
+  - Añadir fs:allow-write-text-file a capabilities/default.json.
+  - Diálogo de exportación: elección text/full, aviso de riesgo de edición externa, "Guardar como…" con plugin-dialog, escritura con plugin-fs (writeTextFile).
+  - Integrar el botón "Exportar…" en el menú existente.
+  - Tests: lógica de opciones del diálogo separada del componente (testeable sin Tauri).
+- Snapshot completo del .md (text y full) en un test aparte, ahora que la implementación está estable.
+
+PENDIENTE POSTERIOR (sin cambios, más lo nuevo)
+- (se mantiene lo anterior)
+- Empaquetado de imágenes en lintea-assets/ junto al .md (modo "proyecto completo empaquetado").
+- Export PDF (probablemente vía HTML intermedio).
+- Export LinteaZip oficial (fase 4), con manifiesto pensado para round-trip con la importación.
+- Import de .md "full" con detección de manipulación externa vía manifest-hash.
+f548a80 chore(fs): instalar plugin-fs.
+
+1fe2eca feat(export): modelo de diálogo.
+
+b0ab9ab refactor(web): getStorage() cacheado.
+
+3ee70d9 feat(web): helper + estado/handler en App.tsx.
+
+ce0fc56 feat(web): componente ExportDialog + estilos + integración.
+
+16bbffd feat(web): integración del diálogo en el menú. (revisar qué contiene exactamente, porque puede solaparse con ce0fc56; si es así, anotarlo como "commit con contenido parcial de la integración, sin problema funcional")
+
+c33a20a feat(web): recordar última carpeta de exportación.
+
+Nota: 3ee70d9 y ce0fc56 comparten mensaje por despiste; contenido correcto y distinto. Limpieza cosmética opcional pendiente (con GIT_EDITOR=notepad).
