@@ -572,18 +572,7 @@ export default function App() {
     }
   }
 
-  async function handleExport(mode: ExportMode) {
-    if (!projectId) return;
-    const storage = await getStorage();
-    const service = new ExportService(storage);
-    const result = await exportProjectToFile(service, projectId, mode);
-    if (!result.saved) {
-      // El usuario canceló el diálogo de guardado: no es un error.
-      setShowExportDialog(false);
-    } else {
-      setShowExportDialog(false);
-    }
-  }
+  
 
   function openSearchResult(result: SearchResult) {
     setShowSearchResults(false);
@@ -944,7 +933,18 @@ export default function App() {
       setError(reason instanceof Error ? reason.message : "No se pudo abrir el proyecto.");
     }
   }
-
+async function handleExport(mode: ExportMode) {
+  if (!projectId) return;
+  const storage = await getStorage();
+  const service = new ExportService(storage);
+  const result = await exportProjectToFile(service, projectId, mode);
+  if (!result.saved) {
+    // El usuario canceló el diálogo de guardado: no es un error.
+    setShowExportDialog(false);
+  } else {
+    setShowExportDialog(false);
+  }
+}
   async function createProject() {
     const title = newProjectTitle.trim();
     if (!title) return;
@@ -5331,13 +5331,7 @@ export default function App() {
           </button>
         </div>
       )}
-      <ExportDialog
-        open={showExportDialog}
-        projectId={projectId}
-        projectTitle={project?.title ?? ""}
-        onClose={() => setShowExportDialog(false)}
-        onExport={handleExport}
-      />
+
       {pendingDeleteProject && (
         <div
           role="dialog"
@@ -5378,6 +5372,13 @@ export default function App() {
           </div>
         </div>
       )}
+      <ExportDialog
+        open={showExportDialog}
+        projectId={projectId}
+        projectTitle={project?.title ?? ""}
+        onClose={() => setShowExportDialog(false)}
+        onExport={handleExport}
+      />
     </>
   );
 }
