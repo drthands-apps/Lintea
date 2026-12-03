@@ -168,11 +168,20 @@ async function loadProjectComposition(
   return entries.flat();
 }
 
+let storagePromise: Promise<ProjectStorage> | undefined;
+
+async function getStorage(): Promise<ProjectStorage> {
+  if (!storagePromise) {
+    storagePromise = createStorage();
+  }
+  return storagePromise;
+}
+
 let workspacePromise: Promise<WorkspaceService> | undefined;
 
 async function getWorkspace(): Promise<WorkspaceService> {
   if (!workspacePromise) {
-    workspacePromise = createStorage().then((storage) => new WorkspaceService(storage));
+    workspacePromise = getStorage().then((storage) => new WorkspaceService(storage));
   }
   return workspacePromise;
 }
