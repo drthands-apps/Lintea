@@ -1,3 +1,6 @@
+import { ExportService } from "../../src/application/export-service.js";
+import { ExportDialog } from "./components/ExportDialog.js";
+import { exportProjectToFile } from "./helpers/export-helper.js";
 import ReactDiffViewer from "react-diff-viewer-continued";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -304,6 +307,7 @@ function initializeWorkspace() {
 export default function App() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState<Project | null>(null);
+  const [showExportDialog, setShowExportDialog] = useState(false);
   const [projectTitleDraft, setProjectTitleDraft] = useState("");
   const [contextDraft, setContextDraft] = useState<ProjectContext | null>(null);
   const [savingContext, setSavingContext] = useState(false);
@@ -563,6 +567,19 @@ export default function App() {
       setError(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo eliminar la etiqueta.");
+    }
+  }
+
+  async function handleExport(mode: ExportMode) {
+    if (!projectId) return;
+    const storage = await getStorage();
+    const service = new ExportService(storage);
+    const result = await exportProjectToFile(service, projectId, mode);
+    if (!result.saved) {
+      // El usuario canceló el diálogo de guardado: no es un error.
+      setShowExportDialog(false);
+    } else {
+      setShowExportDialog(false);
     }
   }
 
@@ -2152,6 +2169,14 @@ export default function App() {
                   }}>
                   Ayuda
                 </button>
+                <button
+                  onClick={() => {
+                    setShowProjectMenu(false);
+                    setShowExportDialog(true);
+                  }}>
+                  Exportar…
+                </button>
+                <hr className="menu-divider" />
                 {project && (
                   <button className="danger-button" onClick={() => requestDeleteProject(project)}>
                     Eliminar proyecto actual
@@ -5304,6 +5329,13 @@ export default function App() {
           </button>
         </div>
       )}
+      <ExportDialog
+        open={showExportDialog}
+        projectId={projectId}
+        projectTitle={project?.title ?? ""}
+        onClose={() => setShowExportDialog(false)}
+        onExport={handleExport}
+      />
       {pendingDeleteProject && (
         <div
           role="dialog"
