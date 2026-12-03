@@ -1,3 +1,5 @@
+
+import type { ExportMode } from "../../src/application/export-service.js";
 import { ExportService } from "../../src/application/export-service.js";
 import { ExportDialog } from "./components/ExportDialog.js";
 import { exportProjectToFile } from "./helpers/export-helper.js";

@@ -2552,3 +2552,109 @@ details.context-section:not(.project-context)[open] > summary::after {
 .entity-gallery-preview {
   cursor: zoom-in;
 }
+/* Export dialog */
+.export-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 24, 22, 0.35);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+}
+
+.export-dialog {
+  background: var(--panel, #fffefa);
+  border: 1px solid var(--line, #e5e3db);
+  border-radius: 12px;
+  padding: 20px 22px;
+  width: min(480px, calc(100vw - 32px));
+  box-shadow: 0 12px 40px rgba(38, 44, 39, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.export-dialog h2 {
+  margin: 0;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+
+.export-dialog-project {
+  margin: 0;
+  color: var(--muted, #777d77);
+  font-size: 12px;
+}
+
+.export-dialog-options {
+  border: 1px solid var(--line, #e5e3db);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.export-dialog-options legend {
+  padding: 0 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted, #777d77);
+}
+
+.export-option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.export-option small {
+  display: block;
+  color: var(--muted, #777d77);
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.export-dialog-warning {
+  margin: 0;
+  background: #f7f5ef;
+  border: 1px solid var(--line, #e5e3db);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 11px;
+  color: #56665a;
+  line-height: 1.5;
+}
+
+.export-dialog-filename {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted, #777d77);
+}
+
+.export-dialog-filename code {
+  background: #f0eee7;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.export-dialog-error {
+  margin: 0;
+  color: #b96f68;
+  font-size: 12px;
+}
+
+.export-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.project-menu-divider {
+  border: 0;
+  border-top: 1px solid var(--line, #e5e3db);
+  margin: 6px 0;
+}
